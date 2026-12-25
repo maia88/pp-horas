@@ -1,6 +1,6 @@
 // PP Horas · abre a app mesmo sem rede. Com rede usa sempre a versão mais recente; se a rede falhar ou demorar, abre a última versão guardada neste aparelho.
 // Só trata da página da app (index.html e teste.html). Não guarda horas, senhas nem nada da base de dados.
-// Desde a versão 3.2 mostra também as notificações da firma (neve, Natal, Ano Novo, Páscoa…) quando a app está fechada.
+// Desde a versão 3.2 mostra também as notificações da firma quando a app está fechada. Desde a 3.3, tocar numa abre logo a página certa (férias, ocorrências, tempo ou o dia por registar).
 const C='pp-horas-1',MS=2500;
 const mine=u=>u.origin===location.origin&&/(\/|\.html)$/.test(u.pathname),key=u=>u.origin+u.pathname;
 // ir buscar à rede e guardar; se não houver espaço para guardar, a página abre na mesma
@@ -23,10 +23,10 @@ const txt=(v,d)=>typeof v==='string'&&v?v:d,root=()=>self.registration.scope;
 const page=v=>{try{const u=new URL(txt(v,''),root());if(u.href.startsWith(root()))return u.href}catch(x){}return root()},bare=x=>x.split(/[?#]/)[0].replace(/index\.html$/,'');
 self.addEventListener('push',e=>{let n={};try{n=e.data.json().notification||{}}catch(x){}
  e.waitUntil(self.registration.showNotification(txt(n.title,'PP Horas'),{body:txt(n.body,''),lang:txt(n.lang,'pt'),tag:txt(n.tag,'pp'),icon:IC,badge:BD,data:{u:page(n.navigate)}}))});
-self.addEventListener('notificationclick',e=>{e.notification.close();const u=page((e.notification.data||{}).u);
- e.waitUntil((async()=>{for(const w of await self.clients.matchAll({type:'window',includeUncontrolled:true}))if(bare(w.url)===bare(u))try{return await w.focus()}catch(x){}
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=page((e.notification.data||{}).u),go=new URL(u).hash;
+ e.waitUntil((async()=>{for(const w of await self.clients.matchAll({type:'window',includeUncontrolled:true}))if(bare(w.url)===bare(u))try{const c=await w.focus()||w;if(go)c.postMessage({go});return}catch(x){}
   return self.clients.openWindow(u)})())});
 // o navegador mudou o endereço deste aparelho: inscreve-se de novo; a app avisa a base de dados da próxima vez que abrir
 self.addEventListener('pushsubscriptionchange',e=>{const o=e.oldSubscription&&e.oldSubscription.options;if(!e.newSubscription&&o&&o.applicationServerKey)e.waitUntil(self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:o.applicationServerKey}).catch(()=>{}))});
 // a app pergunta se este ficheiro já sabe mostrar notificações
-self.addEventListener('message',e=>{if(e.data==='pp-v'&&e.ports&&e.ports[0])e.ports[0].postMessage(2)});
+self.addEventListener('message',e=>{if(e.data==='pp-v'&&e.ports&&e.ports[0])e.ports[0].postMessage(3)});
